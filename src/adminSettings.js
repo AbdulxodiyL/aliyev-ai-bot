@@ -12,7 +12,7 @@ const DEFAULT_ADMIN_SETTINGS = {
   starterBalance: 6000,
   usdToUzsRate: 12900,
   paymentCardInfo: "",
-  supportHandle: "",
+  supportHandle: (process.env.SUPPORT_HANDLE || "Aliyevv_0").trim(),
   promoCodes: {},
   groupsEnabled: true,
   groupAutoVoice: true,

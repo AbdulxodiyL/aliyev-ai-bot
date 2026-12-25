@@ -904,14 +904,17 @@ bot.callbackQuery("myset:voice", async (ctx) => {
 
 async function showSupportHelp(ctx) {
   const adm = getAdminSettings();
-  const support = (adm.supportHandle || "").trim().replace(/^@/, "");
-  const kb = support
-    ? new InlineKeyboard().url("🆘 Yordamga yozish", `https://t.me/${support}`)
-    : undefined;
+  const support = (adm.supportHandle || "Aliyevv_0")
+    .trim()
+    .replace(/^https?:\/\/t\.me\//i, "")
+    .replace(/^@/, "")
+    .replace(/\/+$/, "") || "Aliyevv_0";
+  const supportUrl = `https://t.me/${support}`;
+  const kb = new InlineKeyboard().url("🆘 Yordamga yozish", supportUrl);
 
   await ctx.reply(
-    "Savol yoki muammo bo'lsa, qo'llab-quvvatlash xizmatimizga murojaat qiling." +
-      (support ? `\nAloqa: @${escapeHtml(support)}` : ""),
+    "Savol yoki muammo bo'lsa, qo'llab-quvvatlash xizmatimizga murojaat qiling.\n" +
+      `Aloqa: ${supportUrl}`,
     { parse_mode: "HTML", reply_markup: kb }
   );
 }

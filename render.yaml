@@ -17,6 +17,8 @@ services:
         value: "120000"
       - key: CRM_SYNC_INTERVAL_MS
         value: "300000"
+      - key: SUPPORT_HANDLE
+        value: Aliyevv_0
       - key: BOT_TOKEN
         sync: false
       - key: GEMINI_API_KEY
