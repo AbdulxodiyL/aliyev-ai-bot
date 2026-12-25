@@ -29,14 +29,18 @@ let localPipelinePromise = null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchWithRateLimitRetry(url, buildOptionsFn, maxRetries = 3) {
+async function fetchWithRateLimitRetry(url, buildOptionsFn, maxRetries = 2, timeoutMs = 25_000) {
   let lastErr = null;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const resp = await fetch(url, buildOptionsFn());
+      const opts = buildOptionsFn();
+      const resp = await fetch(url, {
+        ...opts,
+        signal: opts.signal || AbortSignal.timeout(timeoutMs),
+      });
       if (resp.status === 429 || resp.status === 503) {
         const retryHeader = Number(resp.headers.get("retry-after") || "0");
-        const waitMs = retryHeader > 0 ? Math.min(8000, retryHeader * 1000 + 300) : (attempt + 1) * 2000;
+        const waitMs = retryHeader > 0 ? Math.min(6000, retryHeader * 1000 + 300) : (attempt + 1) * 1500;
         await sleep(waitMs);
         continue;
       }
@@ -44,7 +48,7 @@ async function fetchWithRateLimitRetry(url, buildOptionsFn, maxRetries = 3) {
     } catch (err) {
       lastErr = err;
       if (attempt < maxRetries) {
-        await sleep((attempt + 1) * 1200);
+        await sleep((attempt + 1) * 1000);
       }
     }
   }
@@ -593,19 +597,22 @@ export async function transcribeAudioFile(
   const provider = config.sttProvider;
   let order = [];
 
+  const isCloudEnv = Boolean(process.env.RENDER || process.env.RENDER_EXTERNAL_URL || process.env.SPACE_ID);
+  const hasCloudKeys = hasValidGeminiApiKey() || Boolean(config.groqApiKey);
+
   if (provider === "kamol" || provider === "hf") {
     order = ["kamol"];
     if (config.groqApiKey) order.push("groq");
+    if (hasValidGeminiApiKey()) order.push("gemini");
   } else if (provider === "groq") {
     order = ["groq"];
     if (hasValidGeminiApiKey()) order.push("gemini");
-    order.push("local");
+    if (!isCloudEnv || !hasCloudKeys) order.push("local");
   } else if (provider === "gemini") {
-    // Agar GEMINI_API_KEY haqiqiy AIza... bo'lmasa, yiqilib qolmasdan tezkor dvigatelga o'tadi!
     if (hasValidGeminiApiKey()) order.push("gemini");
     if (config.groqApiKey) order.push("groq");
     if (getKamolAiState().status === "ready") order.push("kamol");
-    order.push("local");
+    if (!isCloudEnv || !hasCloudKeys) order.push("local");
   } else if (provider === "local") {
     order = ["local"];
   } else {
@@ -613,7 +620,8 @@ export async function transcribeAudioFile(
     if (getKamolAiState().status === "ready") order.push("kamol");
     if (hasValidGeminiApiKey()) order.push("gemini");
     if (config.groqApiKey) order.push("groq");
-    order.push("local");
+    // Render Free (512 MB RAM) da local ONNX Whisper tortib qotib qolmasligi uchun:
+    if (!isCloudEnv && !hasCloudKeys) order.push("local");
   }
 
   const errors = [];

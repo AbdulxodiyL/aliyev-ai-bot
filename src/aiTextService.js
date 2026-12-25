@@ -7,7 +7,9 @@ export function getGeminiModelCandidates(preferredModel) {
   const m = String(preferredModel || config.geminiModel || "").trim();
   const list = [];
   if (m) list.push(m);
-  if (!list.includes("gemini-2.5-flash")) list.push("gemini-2.5-flash");
+  for (const fb of ["gemini-3.5-flash-lite", "gemini-3-flash-preview"]) {
+    if (!list.includes(fb)) list.push(fb);
+  }
   return list;
 }
 
@@ -51,11 +53,15 @@ export function sanitizePublicError(err) {
   return raw.slice(0, 260);
 }
 
-async function fetchFastRetry(url, buildOptionsFn, maxRetries = 2) {
+async function fetchFastRetry(url, buildOptionsFn, maxRetries = 2, timeoutMs = 20_000) {
   let lastErr = null;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const resp = await fetch(url, buildOptionsFn());
+      const opts = buildOptionsFn();
+      const resp = await fetch(url, {
+        ...opts,
+        signal: opts.signal || AbortSignal.timeout(timeoutMs),
+      });
       if (resp.status === 429 || resp.status === 503) {
         const retryHeader = Number(resp.headers.get("retry-after") || "0");
         const waitMs = retryHeader > 0 ? Math.min(5000, retryHeader * 1000) : (attempt + 1) * 1200;

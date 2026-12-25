@@ -27,5 +27,6 @@ test("never leaks Gemini, Groq, Whisper, HuggingFace, or API keys in public erro
 test("builds fallback candidate list keeping primary model first", () => {
   const cands = getGeminiModelCandidates("gemini-4-hydrogen");
   assert.equal(cands[0], "gemini-4-hydrogen");
-  assert.ok(cands.includes("gemini-2.5-flash"));
+  assert.ok(cands.includes("gemini-3.5-flash-lite"));
+  assert.ok(cands.includes("gemini-3-flash-preview"));
 });
