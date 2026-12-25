@@ -1,0 +1,13 @@
+node_modules
+temp_media
+models
+training/raw_media
+training/dataset
+training/*.ipynb
+.env
+admin_settings.json
+api_usage.json
+crm_integrations.json
+kaggle.json
+mtproto_bot_session.txt
+.git

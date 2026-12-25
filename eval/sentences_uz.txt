@@ -1,0 +1,52 @@
+oddiy|Assalomu alaykum, mening ismim Abdulxodiy va men bugun yangi loyiha ustida ishlayapman.
+oddiy|Bugun ob-havo juda yaxshi, shuning uchun do'stlarim bilan sayrga chiqmoqchiman.
+oddiy|Men ertalab soat yettida turib, nonushta qildim va ishga ketdim.
+oddiy|Iltimos, menga bu masalani batafsil tushuntirib bering.
+oddiy|Kecha kechqurun oilam bilan birga uyda televizor ko'rdik.
+oddiy|Bu kitob menga juda yoqdi, siz ham o'qib ko'ring.
+oddiy|Ustoz bizga yangi mavzuni juda tushunarli qilib o'rgatdi.
+oddiy|Men bozordan olma, uzum va anor sotib oldim.
+oddiy|Telefonim o'chib qoldi, shuning uchun sizga qo'ng'iroq qila olmadim.
+oddiy|Maktabga borish uchun har kuni avtobusda yurishim kerak.
+oddiy|Bu masalani ertaga yig'ilishda birgalikda muhokama qilamiz.
+oddiy|Ona tilimizni asrash va rivojlantirish hammamizning burchimizdir.
+oddiy|Sizga yordam bera olishimdan juda xursandman.
+oddiy|Shahar markazida katta yangi savdo majmuasi qurildi.
+oddiy|Men bugun juda charchadim, shuning uchun erta uxlayman.
+raqam|Men 25 yoshdaman va 3 yildan beri dasturchi bo'lib ishlayapman.
+raqam|Bu telefon 4 500 000 so'm turadi.
+raqam|2026-yil 15-yanvar kuni uchrashuv bo'lib o'tadi.
+raqam|Bizning guruhda 18 ta talaba bor.
+raqam|U 1-qavatda, men esa 7-qavatda yashayman.
+raqam|Dars soat 9 da boshlanib, 11 da tugaydi.
+raqam|Men 120 ta savolga javob berdim, shundan 95 tasi to'g'ri chiqdi.
+raqam|Yo'l 350 kilometr, mashinada taxminan 5 soat ketadi.
+raqam|Kompaniya 2019-yilda ochilgan va hozir 240 nafar xodimi bor.
+raqam|Bugun harorat 12 daraja, ertaga esa 20 daraja bo'ladi.
+raqam|Menga 3 ta non va 2 ta choy bering.
+raqam|U 1998-yilning 4-mayida tug'ilgan.
+raqam|Chegirma 30 foiz, ya'ni 150 000 so'm tejaysiz.
+raqam|Bu kitobning 87-betini oching.
+raqam|Telefon raqamim 90 123 45 67.
+it|Men software engineer bo'lib ishlayman va TTS bo'yicha loyiha qilyapman.
+it|Bu Telegram bot Node.js da yozilgan va AI modeldan foydalanadi.
+it|Backend va frontend qismlarini alohida deploy qilamiz.
+it|STT modelini yaxshilash uchun yangi dataset kerak.
+it|API orqali serverga so'rov yuborib, javobni JSON formatida olamiz.
+it|Men GitHub'ga yangi repository ochib, kodni push qildim.
+it|Bu dastur Python va JavaScript tillarida yozilgan.
+it|Server xatosini tuzatish uchun loglarni tekshirish kerak.
+sheva|Men hozir ishlayapman, keyin sizga qo'ng'iroq qilaman.
+sheva|Bugun nima qilyapsiz, bo'sh bo'lsangiz uchrashamiz.
+sheva|Biz ertaga qishloqqa boramiz, u yerda to'y bor.
+sheva|Bolalar maktabdan qaytib kelishdi va ovqat yeyishdi.
+sheva|Sen qayerga ketyapsan, kel birga choy ichamiz.
+sheva|Bu ishni qilib bo'lmaydi, chunki vaqt juda kam qoldi.
+sheva|Nima bo'ldi, nega bunchalik xafa ko'rinyapsiz?
+sheva|Hozir uyga ketyapman, kechroq gaplashamiz.
+aralash|Men 2 yildan beri backend developer bo'lib ishlayapman va oyiga 12 ta loyiha qilaman.
+aralash|2025-yilda bizning Telegram botimizdan 5 000 dan ortiq odam foydalandi.
+aralash|AI modelimiz 98 foiz aniqlikka erishdi, bu juda yaxshi natija.
+aralash|Dasturchi 3 soatda 40 qator kod yozib, serverni qayta ishga tushirdi.
+aralash|Bu kurs 6 oy davom etadi va narxi 2 500 000 so'm.
+aralash|Ertaga soat 14 da onlayn yig'ilish bo'ladi, linkni 10 daqiqa oldin yuboraman.

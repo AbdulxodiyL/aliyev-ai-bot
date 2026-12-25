@@ -1,0 +1,32 @@
+{
+  "name": "kotib-uz-bot-nodejs",
+  "version": "2.1.0",
+  "description": "O'zbek tilidagi 2 GB gacha audio va videolarni toza matnga aylantiruvchi Telegram bot (Node.js)",
+  "type": "module",
+  "main": "src/bot.js",
+  "scripts": {
+    "start": "node src/bot.js",
+    "dev": "node --watch src/bot.js",
+    "test": "node --test",
+    "deploy:cloud": "node deploy_cloud_24_7.js",
+    "train:kaggle": "node training/kaggle_auto_launcher.js push",
+    "train:stage2": "node training/kaggle_auto_launcher.js stage2",
+    "train:onnx": "node training/kaggle_auto_launcher.js onnx",
+    "train:status": "node training/kaggle_auto_launcher.js status",
+    "eval:prepare": "node eval/prepare_testset.js",
+    "eval:run": "node eval/run_eval.js",
+    "train:brand": "node training/brand_kamol_aka.js",
+    "train:dataset": "node training/prepare_dataset.js",
+    "train:movies": "node training/train_my_movies.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.1.0",
+    "docx": "^8.5.0",
+    "dotenv": "^16.4.5",
+    "ffmpeg-static": "^5.2.0",
+    "grammy": "^1.30.0",
+    "msedge-tts": "^2.1.1",
+    "telegram": "^2.26.22",
+    "wavefile": "^11.0.0"
+  }
+}

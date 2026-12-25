@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: aliyev-ai-bot
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: AI_BRAND_NAME
+        value: Aliyev AI
+      - key: STT_PROVIDER
+        value: auto
+      - key: ENABLE_TEXT_POLISH
+        value: "true"
+      - key: ANTI_SLEEP_ENABLED
+        value: "true"
+      - key: ANTI_SLEEP_INTERVAL_MS
+        value: "120000"
+      - key: CRM_SYNC_INTERVAL_MS
+        value: "300000"
+      - key: BOT_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: TELEGRAM_API_ID
+        sync: false
+      - key: TELEGRAM_API_HASH
+        sync: false
+      - key: KAGGLE_USERNAME
+        sync: false
+      - key: KAGGLE_KEY
+        sync: false
