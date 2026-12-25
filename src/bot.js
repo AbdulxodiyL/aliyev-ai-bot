@@ -161,31 +161,8 @@ function estimateRemainingMinutes(balance) {
 }
 
 // ======================================================
-// @Kotibaibot 1:1 REPLY KEYBOARDS (ESKI MENYU + YANGI MENYU + KABINET + TO'LOV)
+// REPLY KEYBOARDS (FAQAT YANGI MENYU + SUBMENYULAR + TO'LOV)
 // ======================================================
-function buildClassicMainKeyboard() {
-  return new Keyboard()
-    .text("Ovozni matnga 🔄")
-    .text("Matnni ovozga 🔄")
-    .row()
-    .text("🎙 Dublyaj (beta)")
-    .text("Uchrashuv AI (beta)")
-    .row()
-    .text("🎬 Subtitr")
-    .text("Tarjima 🖋")
-    .row()
-    .text("Xulosa")
-    .text("Lotin 🔄 Kiril")
-    .row()
-    .text("📁 Mening ishlarim")
-    .text("💳 To'lov")
-    .row()
-    .text("⚙️ Kabinet")
-    .text("🆕 Yangi menyu")
-    .resized()
-    .persistent();
-}
-
 function buildNewMainKeyboard() {
   return new Keyboard()
     .text("🎙 Audio va video → matn")
@@ -200,8 +177,6 @@ function buildNewMainKeyboard() {
     .row()
     .text("⚙️ Sozlamalar va yordam ▸")
     .text("🆘 Yordam")
-    .row()
-    .text("↩️ Eski menyuga qaytish")
     .resized()
     .persistent();
 }
@@ -282,8 +257,8 @@ function buildPaymentSystemsKeyboard() {
     .persistent();
 }
 
-function getUserMainKeyboard(user) {
-  return user?.menuStyle === "new" ? buildNewMainKeyboard() : buildClassicMainKeyboard();
+function getUserMainKeyboard() {
+  return buildNewMainKeyboard();
 }
 
 // @Kotibaibot 1:1 ixcham 2×2 natija tugmalari (ortiqcha tugmalarsiz!)
@@ -1552,20 +1527,10 @@ bot.on("message:text", async (ctx, next) => {
     return;
   }
 
-  // --- MENYU NAVIGATSIYASI (@Kotibaibot Eski + Yangi + Kabinet + To'lov) ---
-  if (text === "🆕 Yangi menyu") {
+  // --- MENYU NAVIGATSIYASI (Faqat yangi menyu) ---
+  if (text === "🆕 Yangi menyu" || text === "↩️ Eski menyuga qaytish") {
     USER_MODE.delete(ctx.chat.id);
-    await updateUser(ctx.from.id, { menuStyle: "new" });
-    await ctx.reply("Yangi menyu yoqildi.", { reply_markup: buildNewMainKeyboard() });
-    return;
-  }
-  if (text === "↩️ Eski menyuga qaytish") {
-    USER_MODE.delete(ctx.chat.id);
-    await updateUser(ctx.from.id, { menuStyle: "classic" });
-    await ctx.reply(
-      "Eski menyu qaytarildi. Yangi menyu kerak bo'lsa, pastdagi «🆕 Yangi menyu» tugmasini bosing.",
-      { reply_markup: buildClassicMainKeyboard() }
-    );
+    await ctx.reply("Asosiy menyu", { reply_markup: buildNewMainKeyboard() });
     return;
   }
   if (text === "Asosiy menyu" || text === "← Asosiy menyu" || text === "Ortga qaytish") {
