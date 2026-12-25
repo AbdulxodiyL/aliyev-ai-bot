@@ -16,6 +16,7 @@ export const config = {
   hfToken: (process.env.HF_TOKEN || "").trim(),
   geminiApiKey: (process.env.GEMINI_API_KEY || "").trim(),
   geminiModel: (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim(),
+  geminiTtsModel: (process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts").trim(),
   groqApiKey: (process.env.GROQ_API_KEY || "").trim(),
   hfSttModel: (process.env.HF_STT_MODEL || "openai/whisper-large-v3-turbo").trim(),
   localOnnxModel: (process.env.LOCAL_ONNX_MODEL || "onnx-community/whisper-small").trim(),

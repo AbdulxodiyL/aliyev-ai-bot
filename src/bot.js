@@ -5,10 +5,10 @@ import crypto from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import { Bot, InlineKeyboard, Keyboard, InputFile } from "grammy";
-import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 
 import { config } from "./config.js";
 import { extractCleanAudio, convertToTelegramVoiceOgg } from "./audioUtils.js";
+import { synthesizeNaturalVoiceNote } from "./ttsService.js";
 import { transcribeAudioFile } from "./sttEngine.js";
 import { exportToTxt, exportToDocx, exportToSrt } from "./exporters.js";
 import { latinToCyrillic, cyrillicToLatin } from "./translit.js";
@@ -305,23 +305,7 @@ function cacheSession(jobId, payload) {
 }
 
 async function synthesizeVoiceNote(text, voiceName, outDir, ratePct = 0) {
-  const tts = new MsEdgeTTS();
-  await tts.setMetadata(
-    voiceName || "uz-UZ-SardorNeural",
-    OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
-  );
-  const cleanForSpeech = text
-    .replace(/https?:\/\/\S+/g, "")
-    .replace(/[*_`#~<>]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 4800);
-
-  const opts = ratePct ? { rate: `${ratePct > 0 ? "+" : ""}${ratePct}%` } : undefined;
-  const { audioFilePath } = await tts.toFile(outDir, cleanForSpeech || "Matn bo'sh.", opts);
-  await recordTtsUsage(cleanForSpeech.length).catch(() => {});
-  const oggPath = path.join(outDir, "voice_out.ogg");
-  return convertToTelegramVoiceOgg(audioFilePath, oggPath);
+  return synthesizeNaturalVoiceNote(text, voiceName, outDir, ratePct);
 }
 
 async function downloadStandardTelegramFile(filePath, destPath) {
@@ -541,12 +525,12 @@ bot.callbackQuery(/^tts_lang:(uz|ru|en)$/, async (ctx) => {
 
   if (lang === "uz") {
     const kb = new InlineKeyboard()
-      .text("🤖 Avto (Sardor)", "tts_voice:uz-UZ-SardorNeural")
-      .text("👩 Madina", "tts_voice:uz-UZ-MadinaNeural")
+      .text("👨 Sardor (Tabiiy)", "tts_voice:uz-UZ-SardorNeural")
+      .text("👩 Madina (Tabiiy)", "tts_voice:uz-UZ-MadinaNeural")
       .row()
-      .text("Reklama", "tts_voice:uz-UZ-SardorNeural")
-      .text("Dublyaj", "tts_voice:uz-UZ-MadinaNeural");
-    await safeEditStatus(ctx, ctx.chat.id, ctx.msg.message_id, "Ovoz kategoriyasini tanlang", {
+      .text("🎙 Kore (Yumshoq)", "tts_voice:gemini:Kore")
+      .text("🎧 Charon (Chuqur)", "tts_voice:gemini:Charon");
+    await safeEditStatus(ctx, ctx.chat.id, ctx.msg.message_id, "Tabiiy ovozni tanlang:", {
       reply_markup: kb,
     });
     return;

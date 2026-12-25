@@ -101,32 +101,64 @@ export async function extractCleanAudio(inputPath, outputTargetPath, options = {
 }
 
 /**
- * TTS natijasini haqiqiy Telegram Ogg Opus (ovoz to'lqinlari ko'rinadigan voice) formatiga o'tkazish
+ * TTS natijasini haqiqiy Telegram Ogg Opus (ovoz to'lqinlari ko'rinadigan, tiniq va tabiiy voice) formatiga o'tkazish
  */
-export async function convertToTelegramVoiceOgg(inputAudioPath, outputOggPath) {
+export async function convertToTelegramVoiceOgg(inputAudioPath, outputOggPath, options = {}) {
+  const ratePct = Number(options?.ratePct || 0);
+  const tempo = ratePct ? Math.min(2.0, Math.max(0.5, 1 + ratePct / 100)) : 1;
+  const audioFilters = [];
+  if (Math.abs(tempo - 1) >= 0.02) {
+    audioFilters.push(`atempo=${tempo.toFixed(2)}`);
+  }
+  // Tabiiy ovoz issiqligini saqlash va keskin cho'qqilarni yumshatish
+  audioFilters.push("highpass=f=60", "alimiter=limit=0.95");
+
+  const args = ["-y", "-i", inputAudioPath, "-vn"];
+  if (audioFilters.length) {
+    args.push("-af", audioFilters.join(","));
+  }
+  args.push(
+    "-ac",
+    "1",
+    "-ar",
+    "48000",
+    "-c:a",
+    "libopus",
+    "-b:a",
+    "48k",
+    "-vbr",
+    "on",
+    "-application",
+    "audio",
+    outputOggPath
+  );
+
   try {
-    await runFfmpeg([
-      "-y",
-      "-i",
-      inputAudioPath,
-      "-vn",
-      "-ac",
-      "1",
-      "-ar",
-      "48000",
-      "-c:a",
-      "libopus",
-      "-b:a",
-      "32k",
-      "-vbr",
-      "on",
-      "-application",
-      "voip",
-      outputOggPath,
-    ]);
+    await runFfmpeg(args);
     return outputOggPath;
   } catch {
-    return inputAudioPath;
+    try {
+      await runFfmpeg([
+        "-y",
+        "-i",
+        inputAudioPath,
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        "48000",
+        "-c:a",
+        "libopus",
+        "-b:a",
+        "48k",
+        "-vbr",
+        "on",
+        outputOggPath,
+      ]);
+      return outputOggPath;
+    } catch {
+      return inputAudioPath;
+    }
   }
 }
 
