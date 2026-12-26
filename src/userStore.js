@@ -169,6 +169,22 @@ export async function updateUser(userId, patch = {}) {
   return users[key];
 }
 
+export function evaluateServiceAccess({ balance, pricePerMinute = 285, requiredCost = 0 } = {}) {
+  const rate = Number(pricePerMinute ?? 285);
+  const bal = Math.max(0, Number(balance ?? 0));
+  if (rate <= 0) {
+    return { allowed: true, reason: "free", balance: bal, required: 0 };
+  }
+  const minRequired = requiredCost > 0 ? Math.max(1, Math.round(requiredCost)) : 65;
+  if (bal <= 0) {
+    return { allowed: false, reason: "empty", balance: bal, required: minRequired };
+  }
+  if (bal < minRequired) {
+    return { allowed: false, reason: "insufficient", balance: bal, required: minRequired };
+  }
+  return { allowed: true, reason: "ok", balance: bal, required: minRequired };
+}
+
 export async function getUserBalance(userId) {
   const user = await getUser(userId);
   return user?.balance ?? getStarterBonus();

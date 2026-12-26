@@ -27,6 +27,7 @@ import {
   registerUser,
   updateUser,
   getUserBalance,
+  evaluateServiceAccess,
   chargeUser,
   addUserBalance,
   recordUserJob,
@@ -153,6 +154,73 @@ function calculateFairCost(durationSec = 0) {
   // Sekundbay aniq va adolatli hisoblash (@Kotibaibot kabi, eng kami 65 so'm)
   const sec = Math.max(12, Number(durationSec) || 25);
   return Math.max(65, Math.min(rate * 30, Math.round((sec / 60) * rate)));
+}
+
+function calculateTtsCost(text = "") {
+  const rate = Number(getAdminSettings().pricePerMinute ?? 285);
+  if (rate <= 0) return 0;
+  const len = Math.max(1, String(text || "").trim().length);
+  return Math.max(65, Math.min(20000, len * 8));
+}
+
+function calculateTranslateCost(text = "") {
+  const rate = Number(getAdminSettings().pricePerMinute ?? 285);
+  if (rate <= 0) return 0;
+  const len = Math.max(1, String(text || "").trim().length);
+  return Math.max(65, Math.ceil(len / 1000) * 120);
+}
+
+function calculateAiMiniCost() {
+  const rate = Number(getAdminSettings().pricePerMinute ?? 285);
+  if (rate <= 0) return 0;
+  return 65;
+}
+
+function buildTopupPromptKeyboard() {
+  return new InlineKeyboard()
+    .text("💳 Hisobni to'ldirish", "open_payment")
+    .text("🎟 Promokod kiritish", "open_promo");
+}
+
+async function requireActiveBalance(ctx, requiredCost = 0, { clearMode = true } = {}) {
+  if (!ctx.from?.id) return true;
+  const user = await ensureUser(ctx.from);
+  const adm = getAdminSettings();
+  const check = evaluateServiceAccess({
+    balance: user?.balance ?? adm.starterBalance ?? 6000,
+    pricePerMinute: adm.pricePerMinute ?? 285,
+    requiredCost,
+  });
+
+  if (check.allowed) return true;
+
+  if (clearMode && ctx.chat?.id) {
+    USER_MODE.delete(ctx.chat.id);
+  }
+
+  if (ctx.callbackQuery) {
+    await ctx.answerCallbackQuery({
+      text: check.reason === "empty" ? "Hisobingizda mablag' tugagan! To'ldiring." : "Mablag' yetarli emas!",
+      show_alert: true,
+    }).catch(() => {});
+  }
+
+  const msg =
+    check.reason === "empty"
+      ? `⚠️ <b>Hisobingizda mablag' tugagan!</b>\n\n` +
+        `Xizmatlardan foydalanish uchun iltimos, avval hisobingizni to'ldiring.\n\n` +
+        `💳 Joriy balans: <code>0 so'm</code>`
+      : `⚠️ <b>Hisobingizda mablag' yetarli emas!</b>\n\n` +
+        `• Joriy balans: <code>${check.balance.toLocaleString("uz-UZ")} so'm</code>\n` +
+        `• Ushbu xizmat uchun: <code>~${check.required.toLocaleString("uz-UZ")} so'm</code>\n\n` +
+        `Iltimos, hisobingizni to'ldiring.`;
+
+  await ctx.reply(msg, {
+    parse_mode: "HTML",
+    reply_markup: buildTopupPromptKeyboard(),
+  }).catch(() => {});
+
+  return false;
 }
 
 function estimateRemainingMinutes(balance) {
@@ -435,6 +503,7 @@ bot.callbackQuery("reg:use_tg_name", async (ctx) => {
 
 // Ovozni matnga oqimi (@Kotibaibot 1:1)
 async function startSttFlow(ctx) {
+  if (!(await requireActiveBalance(ctx))) return;
   USER_MODE.delete(ctx.chat.id);
   const kb = new InlineKeyboard()
     .text("O'zbekcha", "stt_lang:uz")
@@ -452,6 +521,7 @@ async function startSttFlow(ctx) {
 bot.command("speech_to_text", startSttFlow);
 
 bot.callbackQuery(/^stt_lang:(uz|kaa|ru|en|auto)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const lang = ctx.match[1];
   const sttCode = lang === "kaa" ? "uz" : lang;
   await updateUser(ctx.from.id, { sttLang: sttCode, sttLangDisplay: lang });
@@ -467,6 +537,7 @@ bot.callbackQuery(/^stt_lang:(uz|kaa|ru|en|auto)$/, async (ctx) => {
 });
 
 bot.callbackQuery(/^stt_fmt:(plain|timecode)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const fmt = ctx.match[1];
   await updateUser(ctx.from.id, { sttFormat: fmt });
   await ctx.answerCallbackQuery();
@@ -482,6 +553,7 @@ bot.callbackQuery(/^stt_fmt:(plain|timecode)$/, async (ctx) => {
 
 // Matnni ovozga oqimi (@Kotibaibot 1:1)
 async function startTtsFlow(ctx) {
+  if (!(await requireActiveBalance(ctx))) return;
   const kb = new InlineKeyboard()
     .text("O'zbek", "tts_lang:uz")
     .text("Русский", "tts_lang:ru")
@@ -495,6 +567,7 @@ async function startTtsFlow(ctx) {
 bot.command("text_to_speech", startTtsFlow);
 
 bot.callbackQuery(/^tts_lang:(uz|ru|en)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const lang = ctx.match[1];
   await ctx.answerCallbackQuery();
 
@@ -525,6 +598,7 @@ bot.callbackQuery(/^tts_lang:(uz|ru|en)$/, async (ctx) => {
 });
 
 bot.callbackQuery(/^tts_voice:(.+)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const voice = ctx.match[1];
   await updateUser(ctx.from.id, { ttsVoice: voice });
   USER_MODE.set(ctx.chat.id, { type: "tts", voice, ratePct: 0 });
@@ -563,6 +637,7 @@ bot.callbackQuery(/^tts_spd:(-?\d+)$/, async (ctx) => {
 
 // Tarjima oqimi (@Kotibaibot 1:1)
 async function startTranslateFlow(ctx) {
+  if (!(await requireActiveBalance(ctx))) return;
   const kb = new InlineKeyboard()
     .text("Eng - Uz", "mode:tr:en-uz")
     .text("Eng - Ru", "mode:tr:en-ru")
@@ -584,6 +659,7 @@ async function startTranslateFlow(ctx) {
 bot.command("translate", startTranslateFlow);
 
 bot.callbackQuery(/^mode:tr:([a-z-]+)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const target = ctx.match[1];
   USER_MODE.set(ctx.chat.id, { type: "translate", target });
   const info = TRANSLATE_TARGETS[target] || TRANSLATE_TARGETS["uz-en"];
@@ -598,6 +674,7 @@ bot.callbackQuery(/^mode:tr:([a-z-]+)$/, async (ctx) => {
 
 // Lotin ↔ Kirill oqimi (@Kotibaibot 1:1)
 async function startScriptFlow(ctx) {
+  if (!(await requireActiveBalance(ctx))) return;
   USER_MODE.set(ctx.chat.id, { type: "script", dir: "auto" });
   const kb = new InlineKeyboard()
     .text("Lotin → Kirill", "script_dir:lat2cyr")
@@ -608,6 +685,7 @@ async function startScriptFlow(ctx) {
 bot.command("lotin_kirill", startScriptFlow);
 
 bot.callbackQuery(/^script_dir:(lat2cyr|cyr2lat)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const dir = ctx.match[1];
   USER_MODE.set(ctx.chat.id, { type: "script", dir });
   await ctx.answerCallbackQuery();
@@ -621,6 +699,7 @@ bot.callbackQuery(/^script_dir:(lat2cyr|cyr2lat)$/, async (ctx) => {
 
 // Xulosa oqimi
 async function startSummaryFlow(ctx) {
+  if (!(await requireActiveBalance(ctx))) return;
   USER_MODE.set(ctx.chat.id, { type: "summary", lang: "O'zbekcha" });
   const kb = new InlineKeyboard()
     .text("O'zbekcha", "sum_lang:O'zbekcha")
@@ -632,6 +711,7 @@ async function startSummaryFlow(ctx) {
 }
 
 bot.callbackQuery(/^sum_lang:(.+)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const lang = ctx.match[1];
   USER_MODE.set(ctx.chat.id, { type: "summary", lang });
   await ctx.answerCallbackQuery();
@@ -645,6 +725,7 @@ bot.callbackQuery(/^sum_lang:(.+)$/, async (ctx) => {
 
 // Dublyaj oqimi (@Kotibaibot 1:1)
 async function startDubbingFlow(ctx) {
+  if (!(await requireActiveBalance(ctx))) return;
   const kb = new InlineKeyboard()
     .text("Ovozli tarjima", "dub_pick:uz-en")
     .text("Dublyaj (O'zbekcha)", "dub_pick:uz")
@@ -663,6 +744,7 @@ async function startDubbingFlow(ctx) {
 }
 
 bot.callbackQuery(/^dub_pick:([a-z-]+)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const target = ctx.match[1];
   USER_MODE.set(ctx.chat.id, { type: "dubbing", target });
   await ctx.answerCallbackQuery();
@@ -784,6 +866,12 @@ bot.command("payment", openPaymentMenu);
 bot.callbackQuery("open_payment", async (ctx) => {
   await ctx.answerCallbackQuery();
   await openPaymentMenu(ctx);
+});
+
+bot.callbackQuery("open_promo", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  USER_MODE.set(ctx.chat.id, { type: "promocode" });
+  await ctx.reply("Promokodni kiriting:");
 });
 
 async function showPaymentAmounts(ctx, providerLabel) {
@@ -915,6 +1003,8 @@ function formatTimecodedSegments(segments, fallbackText) {
 
 async function processMediaMessage(ctx, { fileId, origFilename, fileSize = 0, durationSec = 0, isDirectVoice = false }) {
   const user = await ensureUser(ctx.from);
+  const requiredMediaCost = durationSec > 0 ? calculateFairCost(durationSec) : 0;
+  if (!(await requireActiveBalance(ctx, requiredMediaCost))) return;
   const activeMode = USER_MODE.get(ctx.chat.id);
   if (activeMode && ["subtitle", "dubbing", "summary", "translate"].includes(activeMode.type)) {
     USER_MODE.delete(ctx.chat.id);
@@ -1232,11 +1322,14 @@ bot.on("message:document", async (ctx) => {
 
   // Agar foydalanuvchi TTS rejimida .txt yoki .srt fayl yuborgan bo'lsa:
   if (USER_MODE.get(ctx.chat.id)?.type === "tts" && (ext === ".txt" || ext === ".srt")) {
+    if (!(await requireActiveBalance(ctx))) return;
     const tgFile = await ctx.api.getFile(ctx.msg.document.file_id);
     const tmpTxt = path.join(config.tempDir, `doc_${Date.now()}.txt`);
     try {
       await downloadStandardTelegramFile(tgFile.file_path, tmpTxt);
       const content = (await fs.readFile(tmpTxt, "utf-8")).trim();
+      const ttsCost = calculateTtsCost(content);
+      if (!(await requireActiveBalance(ctx, ttsCost))) return;
       const user = await ensureUser(ctx.from);
       const mode = USER_MODE.get(ctx.chat.id);
       const jobDir = path.join(config.tempDir, `tts_doc_${Date.now()}`);
@@ -1249,6 +1342,10 @@ bot.on("message:document", async (ctx) => {
           jobDir,
           mode?.ratePct || 0
         );
+        if (ttsCost > 0) {
+          await chargeUser(ctx.from.id, ttsCost, "TTS hujjat", 0);
+          await recordCustomerBilledUzs(ttsCost).catch(() => {});
+        }
         await ctx.replyWithVoice(new InputFile(voicePath, "Ovoz.ogg"));
         await ctx.api.deleteMessage(ctx.chat.id, waitMsg.message_id).catch(() => {});
       } finally {
@@ -1341,6 +1438,7 @@ bot.callbackQuery(/^dl:(docx|txt|srt|cyr):([a-z0-9]+)$/, async (ctx) => {
       await exportToSrt(data.segments, data.text, out);
       await ctx.replyWithDocument(new InputFile(out, fname));
     } else if (action === "cyr") {
+      if (!(await requireActiveBalance(ctx))) return;
       await ctx.answerCallbackQuery();
       const hasCyr = /[А-Яа-яЁёЎўҚқҒғҲҳ]/.test(data.text);
       const converted = hasCyr ? cyrillicToLatin(data.text) : latinToCyrillic(data.text);
@@ -1359,6 +1457,7 @@ bot.callbackQuery(/^dl:(docx|txt|srt|cyr):([a-z0-9]+)$/, async (ctx) => {
 });
 
 bot.callbackQuery(/^ai:(summary|translate|ask):([a-z0-9]+)$/, async (ctx) => {
+  if (!(await requireActiveBalance(ctx))) return;
   const [, action, jobId] = ctx.match;
   const data = SESSION_CACHE.get(jobId);
   if (!data) {
@@ -1405,6 +1504,9 @@ bot.callbackQuery(/^ai:tr:([a-z0-9]+):(en|ru|tr|uz)$/, async (ctx) => {
     return;
   }
 
+  const trCost = calculateTranslateCost(data.text);
+  if (!(await requireActiveBalance(ctx, trCost))) return;
+
   const tInfo = TRANSLATE_TARGETS[target] || TRANSLATE_TARGETS.en;
   await ctx.answerCallbackQuery();
   const waitMsg = await ctx.reply("⏳ <i>Tarjima qilinmoqda...</i>", { parse_mode: "HTML" });
@@ -1413,6 +1515,10 @@ bot.callbackQuery(/^ai:tr:([a-z0-9]+):(en|ru|tr|uz)$/, async (ctx) => {
     const translated = await generateAiText(
       `Quyidagi matnni ${tInfo.promptLang} tiliga to'liq va tabiiy tarjima qil. Faqat tarjima matnini chiqar:\n\n${data.text.slice(0, 14000)}`
     );
+    if (trCost > 0) {
+      await chargeUser(ctx.from.id, trCost, "Tarjima", 0);
+      await recordCustomerBilledUzs(trCost).catch(() => {});
+    }
     const trJobId = crypto.randomBytes(5).toString("hex");
     cacheSession(trJobId, { text: translated, ttsVoice: tInfo.ttsVoice });
     const trKb = new InlineKeyboard()
@@ -1435,6 +1541,9 @@ bot.callbackQuery(/^ai:sum:([a-z0-9]+):(team|client|brief|full)$/, async (ctx) =
     return;
   }
 
+  const sumCost = calculateAiMiniCost();
+  if (!(await requireActiveBalance(ctx, sumCost))) return;
+
   await ctx.answerCallbackQuery();
   const waitMsg = await ctx.reply("⏳ <i>Xulosa tayyorlanmoqda...</i>", { parse_mode: "HTML" });
   const formatPrompt =
@@ -1450,6 +1559,10 @@ bot.callbackQuery(/^ai:sum:([a-z0-9]+):(team|client|brief|full)$/, async (ctx) =
     const summary = await generateAiText(
       `${formatPrompt}\nFaqat matnda bor faktlarga tayan:\n\n${data.text.slice(0, 15000)}`
     );
+    if (sumCost > 0) {
+      await chargeUser(ctx.from.id, sumCost, "Xulosa", 0);
+      await recordCustomerBilledUzs(sumCost).catch(() => {});
+    }
     await safeEditStatus(ctx, ctx.chat.id, waitMsg.message_id, escapeHtml(summary.slice(0, 3950)));
   } catch (err) {
     await safeEditStatus(ctx, ctx.chat.id, waitMsg.message_id, `⚠️ ${escapeHtml(sanitizePublicError(err))}`);
@@ -1464,6 +1577,9 @@ bot.callbackQuery(/^tts:voice:([a-z0-9]+)$/, async (ctx) => {
     return;
   }
 
+  const ttsCost = calculateTtsCost(data.text);
+  if (!(await requireActiveBalance(ctx, ttsCost))) return;
+
   const user = await ensureUser(ctx.from);
   const chosenVoice = data.ttsVoice || user.ttsVoice || "uz-UZ-SardorNeural";
   await ctx.answerCallbackQuery();
@@ -1472,6 +1588,10 @@ bot.callbackQuery(/^tts:voice:([a-z0-9]+)$/, async (ctx) => {
   await fs.mkdir(jobDir, { recursive: true });
   try {
     const voicePath = await synthesizeVoiceNote(data.text, chosenVoice, jobDir);
+    if (ttsCost > 0) {
+      await chargeUser(ctx.from.id, ttsCost, "TTS ovozlashtirish", 0);
+      await recordCustomerBilledUzs(ttsCost).catch(() => {});
+    }
     await ctx.replyWithVoice(new InputFile(voicePath, `${getBrandFilePrefix()}_Ovoz.ogg`));
     await ctx.api.deleteMessage(ctx.chat.id, waitMsg.message_id).catch(() => {});
   } catch (err) {
@@ -1552,6 +1672,7 @@ bot.on("message:text", async (ctx, next) => {
     return;
   }
   if (text === "Uchrashuv AI (beta)" || text === "👥 Uchrashuvni yozib olish") {
+    if (!(await requireActiveBalance(ctx))) return;
     await ctx.reply(
       "<b>Meeting AI</b>\n\n" +
         "Uchrashuv audio yoki video yozuvini yuboring — to'liq matn, muhokama xulosasi va vazifalar ro'yxatini tayyorlab beraman.",
@@ -1560,6 +1681,7 @@ bot.on("message:text", async (ctx, next) => {
     return;
   }
   if (text === "🎬 Subtitr" || text === "Subtitr qo'shish") {
+    if (!(await requireActiveBalance(ctx))) return;
     USER_MODE.set(ctx.chat.id, { type: "subtitle" });
     await ctx.reply(
       "<b>Videoga subtitr</b>\n\nVideo yoki audio yuboring — nutqni tanib, tayyor vaqt kodli <code>.srt</code> subtitr faylini tayyorlab beraman.",
@@ -1596,6 +1718,7 @@ bot.on("message:text", async (ctx, next) => {
     return;
   }
   if (text === "📝 Matn ▸") {
+    if (!(await requireActiveBalance(ctx))) return;
     await ctx.reply(
       "📝 <b>Matn</b>\n\nTarjima · Ovozlashtirish · Xulosa · Lotin ↔ Kirill\n\nMatnni menyusiz ham yuborishingiz mumkin — bot o'zi taklif qiladi.",
       { parse_mode: "HTML", reply_markup: buildNewTextSubKeyboard() }
@@ -1603,6 +1726,7 @@ bot.on("message:text", async (ctx, next) => {
     return;
   }
   if (text === "🎬 Video ▸") {
+    if (!(await requireActiveBalance(ctx))) return;
     await ctx.reply(
       "🎬 <b>Video</b>\n\nSubtitr · Tayyor ovozlar bilan tarjima\n\nVideoni menyusiz ham yuborishingiz mumkin.",
       { parse_mode: "HTML", reply_markup: buildNewVideoSubKeyboard() }
@@ -1647,6 +1771,7 @@ bot.on("message:text", async (ctx, next) => {
   // --- FAOL INTERAKTIV REJIMLAR ---
   const mode = USER_MODE.get(ctx.chat.id);
   if (!mode) {
+    if (!(await requireActiveBalance(ctx))) return;
     const quickId = crypto.randomBytes(5).toString("hex");
     cacheSession(quickId, { text, segments: [] });
     const kb = new InlineKeyboard()
@@ -1689,6 +1814,8 @@ bot.on("message:text", async (ctx, next) => {
   }
 
   if (mode.type === "tts") {
+    const ttsCost = calculateTtsCost(text);
+    if (!(await requireActiveBalance(ctx, ttsCost))) return;
     const waitMsg = await ctx.reply("⏳ <i>Ovoz tayyorlanmoqda...</i>", { parse_mode: "HTML" });
     const jobDir = path.join(config.tempDir, `tts_${ctx.chat.id}_${Date.now()}`);
     await fs.mkdir(jobDir, { recursive: true });
@@ -1699,6 +1826,10 @@ bot.on("message:text", async (ctx, next) => {
         jobDir,
         mode.ratePct || 0
       );
+      if (ttsCost > 0) {
+        await chargeUser(ctx.from.id, ttsCost, "TTS ovozlashtirish", 0);
+        await recordCustomerBilledUzs(ttsCost).catch(() => {});
+      }
       await ctx.replyWithVoice(new InputFile(voicePath, `${getBrandFilePrefix()}_Ovoz.ogg`));
       await ctx.api.deleteMessage(ctx.chat.id, waitMsg.message_id).catch(() => {});
     } catch (err) {
@@ -1710,6 +1841,7 @@ bot.on("message:text", async (ctx, next) => {
   }
 
   if (mode.type === "script") {
+    if (!(await requireActiveBalance(ctx))) return;
     let converted = "";
     if (mode.dir === "lat2cyr") converted = latinToCyrillic(text);
     else if (mode.dir === "cyr2lat") converted = cyrillicToLatin(text);
@@ -1722,12 +1854,18 @@ bot.on("message:text", async (ctx, next) => {
   }
 
   if (mode.type === "translate") {
+    const trCost = calculateTranslateCost(text);
+    if (!(await requireActiveBalance(ctx, trCost))) return;
     const tInfo = TRANSLATE_TARGETS[mode.target || "uz-en"] || TRANSLATE_TARGETS["uz-en"];
     const waitMsg = await ctx.reply("⏳ <i>Tarjima qilinmoqda...</i>", { parse_mode: "HTML" });
     try {
       const translated = await generateAiText(
         `Quyidagi matnni ${tInfo.promptLang} tiliga aniq va tabiiy tarjima qil. Faqat tarjima matnini chiqar:\n\n${text}`
       );
+      if (trCost > 0) {
+        await chargeUser(ctx.from.id, trCost, "Tarjima", 0);
+        await recordCustomerBilledUzs(trCost).catch(() => {});
+      }
       const trJobId = crypto.randomBytes(5).toString("hex");
       cacheSession(trJobId, { text: translated, ttsVoice: tInfo.ttsVoice });
       const trKb = new InlineKeyboard().text("🔊 Ovozlashtirish", `tts:voice:${trJobId}`);
@@ -1741,6 +1879,8 @@ bot.on("message:text", async (ctx, next) => {
   }
 
   if (mode.type === "summary") {
+    const sumCost = calculateAiMiniCost();
+    if (!(await requireActiveBalance(ctx, sumCost))) return;
     USER_MODE.delete(ctx.chat.id);
     const outLang = mode.lang || "O'zbekcha";
     const waitMsg = await ctx.reply("⏳ <i>Xulosa tayyorlanmoqda...</i>", { parse_mode: "HTML" });
@@ -1748,6 +1888,10 @@ bot.on("message:text", async (ctx, next) => {
       const summary = await generateAiText(
         `Quyidagi matndan eng asosiy fikrlar va xulosalarni ${outLang} tilida 5–8 ta aniq punktda chiqarib ber:\n\n${text}`
       );
+      if (sumCost > 0) {
+        await chargeUser(ctx.from.id, sumCost, "Xulosa", 0);
+        await recordCustomerBilledUzs(sumCost).catch(() => {});
+      }
       await safeEditStatus(ctx, ctx.chat.id, waitMsg.message_id, escapeHtml(summary.slice(0, 3950)));
     } catch (err) {
       await safeEditStatus(ctx, ctx.chat.id, waitMsg.message_id, `⚠️ ${escapeHtml(sanitizePublicError(err))}`);
@@ -1773,6 +1917,8 @@ bot.on("message:text", async (ctx, next) => {
   }
 
   if (mode.type === "ask" && mode.jobId) {
+    const askCost = calculateAiMiniCost();
+    if (!(await requireActiveBalance(ctx, askCost))) return;
     USER_MODE.delete(ctx.chat.id);
     const data = SESSION_CACHE.get(mode.jobId);
     if (!data) {
@@ -1784,6 +1930,10 @@ bot.on("message:text", async (ctx, next) => {
       const answer = await generateAiText(
         `Quyidagi matn asosida savolga o'zbek tilida aniq javob ber:\n\nMatn:\n${data.text.slice(0, 14000)}\n\nSavol:\n${text}`
       );
+      if (askCost > 0) {
+        await chargeUser(ctx.from.id, askCost, "AI savol-javob", 0);
+        await recordCustomerBilledUzs(askCost).catch(() => {});
+      }
       await safeEditStatus(ctx, ctx.chat.id, waitMsg.message_id, escapeHtml(answer.slice(0, 3950)));
     } catch (err) {
       await safeEditStatus(ctx, ctx.chat.id, waitMsg.message_id, `⚠️ ${escapeHtml(sanitizePublicError(err))}`);
